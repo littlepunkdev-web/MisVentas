@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<title>Mis Ventas</title>
+<style>
+:root{--bg:#0A0A0A;--surface:#141414;--surface2:#1E1E1E;--red:#FF1E3C;--green:#39FF14;--purple:#B026FF;--text:#F5F5F5;--muted:#888}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding-bottom:90px}
+header{padding:18px 18px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #222}
+header h1{margin:0;font-size:22px;letter-spacing:1px;background:linear-gradient(90deg,var(--red),var(--purple),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.vista{display:none}.vista.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.filtros{display:flex;gap:8px;padding:14px 18px 4px;overflow-x:auto}
+.filtros button{flex:0 0 auto;padding:8px 14px;border-radius:20px;border:1px solid #333;background:var(--surface2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}
+.filtros button.active{background:rgba(176,38,255,.15);color:var(--purple);border-color:var(--purple)}
+.buscador{padding:10px 18px 0}
+.buscador input{width:100%;padding:12px;background:var(--surface2);border:1px solid #333;border-radius:10px;color:var(--text);font-size:14px;outline:none}
+.buscador input:focus{border-color:var(--purple)}
+.resumen{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px 18px}
+.card{background:var(--surface);border-radius:14px;padding:12px 10px;text-align:center;border:1px solid #222}
+.card .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.card .val{font-size:15px;font-weight:700;margin-top:4px;word-break:break-all}
+.card.inv .val{color:var(--purple)}.card.gan .val{color:var(--green)}.card.gas .val{color:var(--red)}
+.lista{padding:0 18px}
+.vacio{text-align:center;color:var(--muted);padding:40px 10px;font-size:14px;line-height:1.6}
+.item{background:var(--surface);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;border-left:3px solid;cursor:pointer;transition:background .2s}
+.item:active{background:var(--surface2)}
+.item.stock{border-left-color:var(--purple)}.item.reparar{border-left-color:#FFB020}.item.modificado{border-left-color:#00D4FF}.item.enventa{border-left-color:var(--green)}.item.vendido{border-left-color:var(--red)}.item.personal{border-left-color:#00D4FF}
+.item .info{flex:1;min-width:0}
+.item .nom{font-size:14px;font-weight:700}
+.item .cat{font-size:11px;color:var(--muted);margin-top:2px}
+.item .nota{font-size:12px;color:#aaa;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .fecha{font-size:11px;color:#555;margin-top:2px}
+.item .precios{text-align:right;margin-left:10px;white-space:nowrap}
+.item .precio{font-size:14px;font-weight:700}
+.item .precio.venta{color:var(--green)}.item .precio.compra{color:var(--red);font-size:12px;font-weight:500}
+.item .estado-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;margin-top:4px;background:var(--surface2);color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.del{background:none;border:none;color:#555;font-size:18px;margin-left:8px;cursor:pointer;padding:4px}
+.fab{position:fixed;bottom:80px;right:22px;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--purple));color:#fff;border:none;font-size:30px;font-weight:300;cursor:pointer;box-shadow:0 6px 24px rgba(255,30,60,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-end;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+.modal.show{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px 20px 26px;border-top:2px solid var(--purple);max-height:92vh;overflow-y:auto}
+.sheet h2{margin:0 0 16px;font-size:18px}
+.tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid #333;background:var(--surface2);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
+.tabs button.active{background:rgba(176,38,255,.15);color:var(--purple);border-color:var(--purple)}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+input,select,textarea{width:100%;padding:12px;background:var(--surface2);border:1px solid #333;border-radius:10px;color:var(--text);font-size:15px;font-family:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--purple)}
+textarea{resize:vertical;min-height:60px}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.check{display:flex;align-items:center;gap:6px;background:var(--surface2);padding:8px 12px;border-radius:10px;border:1px solid #333;font-size:12px;color:var(--muted);cursor:pointer}
+.check input{width:auto;padding:0;margin:0;accent-color:var(--purple)}
+.check.on{color:var(--green);border-color:var(--green)}
+.tech-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tech-field{display:flex;flex-direction:column;gap:4px}
+.tech-field span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.tech-field input,.tech-field textarea{padding:10px;font-size:13px}
+.tech-field.full{grid-column:1 / -1}
+.guardar{width:100%;margin-top:20px;padding:15px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--red),var(--purple));color:#fff;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:.5px}
+.cancelar{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #333;background:none;color:var(--muted);font-size:14px;cursor:pointer}
+
+/* ===== FICHA PANTALLA COMPLETA ===== */
+.modal-view{position:fixed;inset:0;background:var(--bg);display:none;z-index:200;flex-direction:column}
+.modal-view.show{display:flex}
+.view-topbar{display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;background:var(--surface);border-bottom:1px solid #222;flex-shrink:0}
+.view-topbar .top-titulo{font-size:15px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,var(--green),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+.view-topbar .cerrar{background:var(--surface2);border:1px solid #333;color:var(--muted);width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer}
+.view-scroll{flex:1;overflow-y:auto;padding:18px 18px 30px;max-width:480px;width:100%;margin:0 auto}
+.view-title{font-size:20px;font-weight:800;margin:0;line-height:1.25;word-break:break-word}
+.view-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.view-tag{display:inline-block;font-size:10px;padding:3px 9px;border-radius:10px;background:var(--surface2);color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:6px}
+.view-section{margin-top:18px}
+.view-section h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:0 0 8px}
+.view-row{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--surface2);border-radius:8px;margin-bottom:6px;font-size:13px}
+.view-row .k{color:var(--muted)}.view-row .v{font-weight:600;text-align:right;word-break:break-word}
+.view-precios{display:flex;gap:10px;margin-top:12px}
+.view-precio-box{flex:1;background:var(--surface2);border-radius:10px;padding:10px;text-align:center}
+.view-precio-box .lbl{font-size:10px;color:var(--muted);text-transform:uppercase}
+.view-precio-box .val{font-size:16px;font-weight:800;margin-top:4px}
+.view-precio-box.venta .val{color:var(--green)}.view-precio-box.compra .val{color:var(--red)}
+.view-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.view-acc span{font-size:12px;padding:5px 10px;border-radius:10px;background:var(--surface2);border:1px solid #333}
+.view-acc span.ok{color:var(--green);border-color:rgba(57,255,20,.4)}
+.view-acc span.falta{color:var(--red);border-color:rgba(255,30,60,.4)}
+.view-notas{background:var(--surface2);border-radius:10px;padding:12px;font-size:13px;white-space:pre-wrap;line-height:1.5;color:#ddd;word-break:break-word}
+.view-footerbar{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid #222;flex-shrink:0;max-width:480px;width:100%;margin:0 auto}
+.view-footerbar button{flex:1;padding:12px;border-radius:12px;border:none;font-size:13px;font-weight:700;cursor:pointer}
+.btn-editar{background:linear-gradient(135deg,var(--red),var(--purple));color:#fff}
+.btn-txt{background:rgba(57,255,20,.12);color:var(--green);border:1px solid rgba(57,255,20,.4)}
+.btn-borrar{background:rgba(255,30,60,.12);color:var(--red);border:1px solid rgba(255,30,60,.4)}
+
+.bottom-nav{position:fixed;bottom:0;left:0;width:100%;background:var(--surface);border-top:1px solid #222;display:flex;justify-content:space-around;padding:12px 0 18px;z-index:60}
+.nav-btn{background:none;border:none;color:var(--muted);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:5px 10px}
+.nav-btn.active{color:var(--purple)}.nav-btn span.icon{font-size:20px}
+.analisis-container{padding:0 18px}
+.seccion-titulo{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:24px 0 12px}
+.cat-item{margin-bottom:16px}.cat-info{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.cat-nombre{font-weight:600}.cat-monto{color:var(--muted)}
+.cat-progreso-bg{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.cat-progreso{height:100%;background:linear-gradient(90deg,var(--purple),var(--red));border-radius:4px}
+.stat-fila{display:flex;justify-content:space-between;padding:10px 12px;background:var(--surface);border:1px solid #222;border-radius:10px;margin-bottom:8px;font-size:13px}
+.stat-fila .k{color:var(--muted)}.stat-fila .v{font-weight:700}
+.info-container{padding:30px 24px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.logo-texto{font-size:28px;font-weight:900;letter-spacing:2px;margin-bottom:4px;background:linear-gradient(90deg,var(--red),var(--purple),var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.version{font-size:12px;color:var(--purple);border:1px solid var(--purple);padding:2px 10px;border-radius:20px;margin-bottom:30px}
+.creditos-box{background:var(--surface);border:1px solid #222;border-radius:16px;padding:20px;width:100%;margin-bottom:20px}
+.creditos-box p{margin:8px 0;font-size:14px;color:var(--muted)}
+.creditos-box strong{color:var(--text);font-size:16px;display:block;margin-bottom:4px}
+.fecha-creacion{font-size:13px;color:var(--muted);margin-bottom:30px;line-height:1.5}
+.btn-respaldo{width:100%;padding:15px;border-radius:12px;border:1px solid var(--surface2);background:var(--surface);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;margin-bottom:12px;display:flex;justify-content:center;align-items:center;gap:10px}
+.btn-respaldo.export{border-color:rgba(57,255,20,.3);color:var(--green)}
+.btn-respaldo.import{border-color:rgba(176,38,255,.3);color:var(--purple)}
+.file-input{display:none}
+</style>
+</head>
+<body>
+<header><h1>Mis Ventas</h1><span style="font-size:12px;color:var(--muted)" id="hoy"></span></header>
+
+<div id="vista-mes" class="vista active">
+  <div class="buscador"><input id="buscar" placeholder="Buscar producto..." oninput="render()"></div>
+  <div class="filtros" id="filtros"></div>
+  <div class="resumen">
+    <div class="card inv"><div class="lbl">En stock</div><div class="val" id="totStock">0</div></div>
+    <div class="card gan"><div class="lbl">Ganancia</div><div class="val" id="totGan">$0</div></div>
+    <div class="card gas"><div class="lbl">Invertido</div><div class="val" id="totInv">$0</div></div>
+  </div>
+  <div class="lista" id="lista"></div>
+</div>
+
+<div id="vista-analisis" class="vista">
+  <div class="analisis-container">
+    <div class="seccion-titulo">Resumen general</div>
+    <div id="stats"></div>
+    <div class="seccion-titulo">Ventas por categoría</div>
+    <div id="rankingCategorias"></div>
+  </div>
+</div>
+
+<div id="vista-info" class="vista">
+  <div class="info-container">
+    <div class="logo-texto">MIS VENTAS</div>
+    <div class="version">v1.8</div>
+    <div class="creditos-box"><p>Creado por</p><strong>LITTLEPUNK & DEEPSEEK</strong></div>
+    <div class="fecha-creacion" id="fechaCreacion"></div>
+    <div class="seccion-titulo" style="margin:0 0 15px 0;align-self:flex-start;text-align:left">Copia de seguridad</div>
+    <button class="btn-respaldo export" onclick="exportarDatos()">⬇️ Exportar datos</button>
+    <button class="btn-respaldo import" onclick="document.getElementById('fileInput').click()">⬆️ Importar datos</button>
+    <input type="file" id="fileInput" class="file-input" accept=".json" onchange="importarDatos(event)">
+  </div>
+</div>
+
+<button class="fab" id="btnFab" onclick="abrirModal()">+</button>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" id="btnNavMes" onclick="cambiarVista('mes')"><span class="icon">📦</span> Inventario</button>
+  <button class="nav-btn" id="btnNavAnalisis" onclick="cambiarVista('analisis')"><span class="icon">📊</span> Análisis</button>
+  <button class="nav-btn" id="btnNavInfo" onclick="cambiarVista('info')"><span class="icon">👤</span> Info</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h2 id="tituloModal">Nuevo producto</h2>
+    <label>Nombre</label><input type="text" id="nombre" placeholder="Ej: Decodificador ZTE ZXV10">
+    <label>Categoría</label><select id="categoria" onchange="cambiarCategoriaForm()"></select>
+    <label>Estado</label><div class="tabs" id="tabsEstado"></div>
+    <label>Precio de compra (opcional)</label><input type="text" id="precioCompra" inputmode="decimal" placeholder="Ej: 0 o 1500,50">
+    <label>Precio objetivo / venta</label><input type="text" id="precioVenta" inputmode="decimal" placeholder="Ej: 5000 o 5000,50">
+    <label id="lblChecks">Incluye / accesorios</label><div class="checks" id="checks"></div>
+    <label id="techLabel">Información técnica</label><div class="tech-grid" id="techGrid"></div>
+    <label>Notas</label><textarea id="nota" placeholder="Ej: falta cargador y control..."></textarea>
+    <label>Fecha</label><input type="date" id="fecha">
+    <button class="guardar" onclick="guardar()">Guardar</button>
+    <button class="cancelar" onclick="cerrarModal()">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-view" id="modalView">
+  <div class="view-topbar">
+    <span class="top-titulo">FICHA DEL PRODUCTO</span>
+    <button class="cerrar" onclick="cerrarView()">×</button>
+  </div>
+  <div class="view-scroll" id="viewSheet"></div>
+  <div class="view-footerbar" id="viewFooter"></div>
+</div>
+
+<script>
+const CATS=["Decodificador","Monitor","TV","Notebook","Tablet","Celular","PC","Electrónica","Repuesto","Audio","Casa","Otros"];
+const ESTADOS=[{id:"stock",label:"En stock"},{id:"reparar",label:"Para reparar"},{id:"modificado",label:"Modificado"},{id:"enventa",label:"En venta"},{id:"vendido",label:"Vendido"},{id:"personal",label:"Personal"}];
+
+/* ===== CAMPOS TÉCNICOS POR CATEGORÍA ===== */
+const T_DECO=[
+{id:"techRam",key:"ram",label:"RAM",ph:"Ej: 2GB (1988)"},
+{id:"techCpu",key:"cpu",label:"CPU",ph:"Ej: 4x ARM Cortex-A53"},
+{id:"techDisco",key:"disco",label:"Disco/Almacenamiento",ph:"Ej: 4GB eMMC"},
+{id:"techWifi",key:"wifi",label:"WiFi / Red",ph:"Ej: 2.4GHz + Ethernet"},
+{id:"techModelo",key:"modelo",label:"Modelo",ph:"Ej: B866V2"},
+{id:"techMarca",key:"marca",label:"Marca",ph:"Ej: ZTE / Claro"},
+{id:"techAndroid",key:"android",label:"Versión de Android",ph:"Ej: 9 Pie"},
+{id:"techArq",key:"arq",label:"Arquitectura",ph:"Ej: x32 bits / x64 bits"},
+{id:"techSerie",key:"serie",label:"N° de serie",ph:"Ej: ZTEATV..."},
+{id:"techSo",key:"so",label:"SO / Firmware",ph:"Ej: 002.003.054"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_MONI=[
+{id:"techModelo",key:"modelo",label:"Modelo",ph:"Ej: SyncMaster SA300 (S19A300B)"},
+{id:"techMarca",key:"marca",label:"Marca",ph:"Ej: Samsung / Philips"},
+{id:"techTamano",key:"tamano",label:"Tamaño de pantalla",ph:"Ej: 18.5\" / 19\""},
+{id:"techRes",key:"resolucion",label:"Resolución",ph:"Ej: 1366 x 768 (HD)"},
+{id:"techHz",key:"hz",label:"Tasa de refresco",ph:"Ej: 60 Hz"},
+{id:"techEntradas",key:"entradas",label:"Entradas de video",ph:"Ej: 1x VGA + 1x DVI (sin HDMI)"},
+{id:"techAlim",key:"alimentacion",label:"Alimentación",ph:"Ej: 14V DC 2.14A / 220V interno"},
+{id:"techSerie",key:"serie",label:"N° de serie",ph:"Ej: Z9..."},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_TV=[
+{id:"techTipoTv",key:"tipoTv",label:"Tipo de TV",ph:"Smart TV (Android/Tizen/webOS/Roku) o Común"},
+{id:"techMarca",key:"marca",label:"Marca",ph:"Ej: Noblex / Samsung"},
+{id:"techModelo",key:"modelo",label:"Modelo",ph:"Ej: ELDF32..."},
+{id:"techPanel",key:"panel",label:"Pulgadas y Panel",ph:"Ej: 32\" LED / 43\" OLED"},
+{id:"techResHz",key:"resolucion_hz",label:"Resolución y Frecuencia",ph:"Ej: Full HD 1080p 60Hz / 4K 120Hz"},
+{id:"techPlaca",key:"placa",label:"N° de placa (Main/Fuente/T-Con)",ph:"Ej: RSAG7.820..."},
+{id:"techAlim",key:"alimentacion",label:"Alimentación",ph:"Ej: 220V interno / 19V 3A externo"},
+{id:"techPuertos",key:"puertos",label:"Puertos / Entradas",ph:"Ej: 2 HDMI, 2 USB, AV, Coaxial, Óptico"},
+{id:"techConect",key:"conectividad",label:"Conectividad y Extras",ph:"Ej: WiFi, Bluetooth, TDA integrado"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_NOTE=[
+{id:"techCpu",key:"cpu",label:"Procesador (CPU)",ph:"Marca, modelo, gen, núcleos/hilos, GHz"},
+{id:"techRam",key:"ram",label:"Memoria RAM",ph:"Ej: 8GB DDR4 (soldada/slot), máx 16GB"},
+{id:"techDisco",key:"disco",label:"Almacenamiento",ph:"Ej: SSD 240GB / HDD 500GB / M.2 NVMe"},
+{id:"techGpu",key:"gpu",label:"Gráficos (GPU)",ph:"Ej: Integrada Intel HD / Dedicada GTX 1050 4GB"},
+{id:"techPantalla",key:"pantalla",label:"Pantalla",ph:"Ej: 15.6\" FHD 60Hz IPS, táctil no"},
+{id:"techMother",key:"motherboard",label:"Placa madre (Motherboard)",ph:"Ej: G92-6050..."},
+{id:"techBatCarg",key:"bateria_cargador",label:"Batería y Cargador",ph:"Ej: Batería dura 2hs / 19V 3.42A"},
+{id:"techTeclado",key:"teclado_puertos",label:"Teclado / Trackpad / Puertos",ph:"Ej: Teclado OK, 2 USB, HDMI, SD, WiFi/BT"},
+{id:"techSerie",key:"serie",label:"N° de serie",ph:"Opcional"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_MOVIL=[
+{id:"techSo",key:"so",label:"Sistema Operativo",ph:"Ej: Android 13 / iOS 17 / Windows 11"},
+{id:"techSoc",key:"soc",label:"Procesador (SoC)",ph:"Ej: Snapdragon 680 / MediaTek Helio"},
+{id:"techRamDisco",key:"ram_disco",label:"RAM y Almacenamiento",ph:"Ej: 6GB / 128GB + microSD"},
+{id:"techPantalla",key:"pantalla",label:"Pantalla",ph:"Ej: 6.5\" FHD+ IPS / AMOLED"},
+{id:"techConect",key:"conectividad",label:"Conectividad",ph:"Ej: WiFi 2.4/5G, BT, GPS, 4G liberado"},
+{id:"techCamBat",key:"camaras_bateria",label:"Cámaras y Batería",ph:"Ej: 50MP+8MP / 5000mAh estado OK"},
+{id:"techPuerto",key:"puerto_estado",label:"Puerto de carga / Estado",ph:"Ej: USB-C, incluye cargador/funda"},
+{id:"techMarca",key:"marca",label:"Marca",ph:"Ej: Motorola / Samsung"},
+{id:"techModelo",key:"modelo",label:"Modelo",ph:"Ej: Moto G32"},
+{id:"techSerie",key:"serie",label:"IMEI / Serie",ph:"Opcional"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_PC=[
+{id:"techCpu",key:"cpu",label:"Procesador (CPU)",ph:"Modelo, socket, núcleos/hilos, GHz"},
+{id:"techMother",key:"motherboard",label:"Placa madre (Motherboard)",ph:"Marca, modelo, chipset, tipo/máx RAM"},
+{id:"techRam",key:"ram",label:"Memoria RAM",ph:"Ej: 8GB DDR4 2666MHz (2/4 slots usados)"},
+{id:"techGpu",key:"gpu",label:"Tarjeta gráfica (GPU)",ph:"Ej: Integrada / Dedicada GTX 1650 4GB"},
+{id:"techDisco",key:"disco",label:"Almacenamiento",ph:"Ej: SSD 480GB + HDD 1TB"},
+{id:"techAudio",key:"audio",label:"Audio",ph:"Ej: Integrado en placa / Parlantes aparte"},
+{id:"techPsu",key:"psu",label:"Fuente de poder (PSU)",ph:"Ej: 500W genérica / 600W 80+ Bronze"},
+{id:"techGabinete",key:"gabinete",label:"Gabinete y Periféricos",ph:"Ej: ATX, incluye teclado/mouse/cable"},
+{id:"techSerie",key:"serie",label:"N° de serie",ph:"Opcional"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_ELECTRO=[
+{id:"techTipoAparato",key:"tipo_aparato",label:"Tipo de aparato",ph:"Ej: Reflector LED, Proyector, DVD"},
+{id:"techAlim",key:"alimentacion",label:"Alimentación",ph:"Ej: 220V directo / 12V 2A / pilas"},
+{id:"techPotencia",key:"potencia",label:"Potencia / Consumo",ph:"Ej: 50W"},
+{id:"techProteccion",key:"proteccion",label:"Grado de protección",ph:"Ej: IP65 (exterior/agua)"},
+{id:"techEntradas",key:"entradas",label:"Entradas / Salidas",ph:"Ej: RCA, HDMI, USB, Jack 3.5mm"},
+{id:"techEstadoFunc",key:"estado_funcional",label:"Estado funcional",ph:"Ej: Funciona completo / Para revisar"},
+{id:"techMarca",key:"marca",label:"Marca",ph:"Opcional"},
+{id:"techModelo",key:"modelo",label:"Modelo",ph:"Opcional"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_REPUESTO=[
+{id:"techTipoRep",key:"tipo_repuesto",label:"Tipo de repuesto",ph:"Ej: Procesador, Placa madre, Fuente, Display"},
+{id:"techCodigo",key:"codigo_parte",label:"Código / N° de parte",ph:"Ej: SMS3400HAX3CM"},
+{id:"techCompat",key:"compatibilidad",label:"Compatibilidad / Equipo origen",ph:"Marca y modelo de donde salió"},
+{id:"techSpecs",key:"specs_clave",label:"Especificaciones clave",ph:"Socket, voltaje, amperaje, pinout, medidas"},
+{id:"techEstadoRep",key:"estado_repuesto",label:"Estado del repuesto",ph:"Nuevo / Usado probado / Sin probar / Donante"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_AUDIO=[
+{id:"techTipoAudio",key:"tipo_audio",label:"Tipo",ph:"Ej: Parlante Bluetooth, Torre, Soundbar"},
+{id:"techPotencia",key:"potencia",label:"Potencia",ph:"Ej: 20W RMS / 200W PMPO"},
+{id:"techConect",key:"conectividad",label:"Conectividad",ph:"Ej: BT, Aux 3.5mm, USB, SD, FM, RCA"},
+{id:"techAlim",key:"alimentacion",label:"Alimentación",ph:"Ej: Batería interna / 220V / fuente 12V"},
+{id:"techMarca",key:"marca",label:"Marca",ph:"Ej: Philips / Genérico"},
+{id:"techModelo",key:"modelo",label:"Modelo",ph:"Opcional"},
+{id:"techSerie",key:"serie",label:"N° de serie",ph:"Opcional"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_CASA=[
+{id:"techTipoEquipo",key:"tipo_equipo",label:"Tipo de equipo",ph:"Ej: Lavarropas, Calefón, Anafe, Taladro"},
+{id:"techAlimCons",key:"alimentacion_consumo",label:"Alimentación / Consumo",ph:"Ej: 220V, 2000W, térmica 20A"},
+{id:"techCapacidad",key:"capacidad",label:"Capacidad / Medidas",ph:"Ej: 5kg / 50L / 30cm"},
+{id:"techInstalacion",key:"instalacion",label:"Tipo de instalación",ph:"Ej: Enchufe común / Toma 20A / Agua-gaso"},
+{id:"techFallas",key:"fallas_reparaciones",label:"Fallas conocidas / Reparaciones",ph:"Ej: electroválvula nueva, termostato OK"},
+{id:"techMarca",key:"marca",label:"Marca",ph:"Opcional"},
+{id:"techModelo",key:"modelo",label:"Modelo",ph:"Opcional"},
+{id:"techExtra",key:"extra",label:"Otro dato técnico",ph:"Opcional"}];
+
+const T_OTROS=[
+{id:"techTipoManual",key:"tipo_manual",label:"Tipo / Categoría manual",ph:"Texto libre"},
+{id:"techMatMedColor",key:"mat_med_color",label:"Material / Medidas / Color",ph:"Texto libre"},
+{id:"techEstadoOtro",key:"estado_otro",label:"Estado",ph:"Nuevo / Usado / Para restaurar"},
+{id:"techExtra",key:"extra",label:"Accesorios / Notas extra",ph:"Texto libre"}];
+
+/* Mapas categoría -> campos y accesorios */
+function getTechFields(cat){
+  switch(cat){
+    case "Decodificador": return T_DECO;
+    case "Monitor": return T_MONI;
+    case "TV": return T_TV;
+    case "Notebook": return T_NOTE;
+    case "Tablet": case "Celular": return T_MOVIL;
+    case "PC": return T_PC;
+    case "Electrónica": return T_ELECTRO;
+    case "Repuesto": return T_REPUESTO;
+    case "Audio": return T_AUDIO;
+    case "Casa": return T_CASA;
+    default: return T_OTROS;
+  }
+}
+function getChecks(cat){
+  switch(cat){
+    case "TV": return ["Control remoto","Cable de poder / Fuente","Patas / Soporte","Caja","Manual","Otros"];
+    case "Notebook": case "PC": return ["Cargador","Cable de poder","Mouse","Teclado","Caja","Manual","Otros"];
+    case "Tablet": case "Celular": return ["Cargador","Funda","Vidrio templado","Caja","Manual","Otros"];
+    case "Audio": return ["Control remoto","Cable de carga / Audio","Micrófono","Caja","Manual","Otros"];
+    case "Casa": return ["Manguera / Conexiones","Manual","Accesorios","Caja","Otros"];
+    default: return ["Cargador","Control","Cable","Caja","Manual","Batería","Funda","Otros"];
+  }
+}
+
+/* Recolecta TODOS los keys posibles */
+const ALL_TECH_FIELDS=[...T_DECO,...T_MONI,...T_TV,...T_NOTE,...T_MOVIL,...T_PC,...T_ELECTRO,...T_REPUESTO,...T_AUDIO,...T_CASA,...T_OTROS];
+const ALL_TECH_KEYS=[...new Set(ALL_TECH_FIELDS.map(f=>f.key))];
+const LABEL_MAP={}; ALL_TECH_FIELDS.forEach(f=>LABEL_MAP[f.key]=f.label);
+
+let items=JSON.parse(localStorage.getItem("ventas_items")||"[]"),tipoActual="stock",editandoId=null,filtroEstado="todos",viendoId=null,checksActuales=[];
+let fechaCreacionApp=localStorage.getItem("ventas_fecha_creacion");
+if(!fechaCreacionApp){fechaCreacionApp=new Date().toLocaleString("es-AR",{dateStyle:'long',timeStyle:'short'});localStorage.setItem("ventas_fecha_creacion",fechaCreacionApp)}
+function fmt(n){return "$"+Math.abs(n).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function parseMonto(t){if(!t)return 0;let v=t.toString().trim().replace(/\./g,"").replace(",",".");let n=parseFloat(v);return isNaN(n)?0:n}
+function estadoLabel(id){return(ESTADOS.find(e=>e.id===id)||{}).label||id}
+function cambiarVista(v){
+document.querySelectorAll(".vista").forEach(el=>el.classList.remove("active"));
+document.querySelectorAll(".nav-btn").forEach(el=>el.classList.remove("active"));
+document.getElementById("vista-"+v).classList.add("active");
+document.getElementById("btnNav"+(v==="mes"?"Mes":v==="analisis"?"Analisis":"Info")).classList.add("active");
+document.getElementById("btnFab").style.display=v==="mes"?"flex":"none";
+if(v==="analisis")renderAnalisis();
+if(v==="info")document.getElementById("fechaCreacion").innerHTML=`📅 Creada el<br><strong style="color:var(--text)">${fechaCreacionApp}</strong>`;
+}
+function setTipo(t){tipoActual=t;document.querySelectorAll("#tabsEstado button").forEach(b=>b.classList.toggle("active",b.dataset.estado===t))}
+function initTabs(){document.getElementById("tabsEstado").innerHTML=ESTADOS.map(e=>`<button data-estado="${e.id}" onclick="setTipo('${e.id}')">${e.label}</button>`).join("");setTipo("stock")}
+
+/* ===== CHECKS DINÁMICOS ===== */
+let checksTemp={};
+function recolectarChecksActuales(){
+  document.querySelectorAll("#checks input").forEach(inp=>{checksTemp[inp.value]=inp.checked});
+}
+function renderChecks(cat,seleccionados=null){
+  checksActuales=getChecks(cat);
+  const sel=seleccionados||checksTemp||{};
+  const cont=document.getElementById("checks");
+  cont.innerHTML=checksActuales.map(c=>{
+    const on=Array.isArray(sel)?sel.includes(c):!!sel[c];
+    return `<label class="check ${on?'on':''}" id="chk-${c}"><input type="checkbox" value="${c}" ${on?'checked':''}> ${c}</label>`;
+  }).join("");
+  cont.querySelectorAll("input").forEach(i=>i.addEventListener("change",e=>{
+    e.target.parentElement.classList.toggle("on",e.target.checked);
+    checksTemp[e.target.value]=e.target.checked;
+  }));
+}
+
+/* ===== CAMPOS TÉCNICOS DINÁMICOS ===== */
+let techTemp={};
+function recolectarTechActual(){
+  document.querySelectorAll("#techGrid input,#techGrid textarea").forEach(inp=>{
+    techTemp[inp.dataset.key]=inp.value;
+  });
+}
+function renderTechFields(cat,values=null){
+  const fields=getTechFields(cat);
+  const cont=document.getElementById("techGrid");
+  const vals=values||techTemp||{};
+  cont.innerHTML=fields.map(f=>{
+    const v=vals[f.key]||"";
+    return `<div class="tech-field"><span>${f.label}</span><input type="text" id="${f.id}" data-key="${f.key}" placeholder="${f.ph}" value="${v.replace(/"/g,'&quot;')}"></div>`;
+  }).join("");
+}
+function cambiarCategoriaForm(){
+  recolectarTechActual();
+  recolectarChecksActuales();
+  const cat=document.getElementById("categoria").value;
+  renderTechFields(cat);
+  renderChecks(cat);
+}
+
+function verProducto(id){
+viendoId=id;const m=items.find(x=>x.id===id);if(!m)return;
+const t=m.tech||{},acc=m.incluye||[];
+const fields=getTechFields(m.categoria);
+const keysMostrados=new Set(fields.map(f=>f.key));
+const extraRows=[];
+ALL_TECH_KEYS.forEach(k=>{if(!keysMostrados.has(k)&&t[k])extraRows.push({label:LABEL_MAP[k]||k,val:t[k]})});
+const techHtml=fields.map(f=>t[f.key]?`<div class="view-row"><span class="k">${f.label}</span><span class="v">${t[f.key]}</span></div>`:"").join("")
+  + extraRows.map(r=>`<div class="view-row"><span class="k">${r.label}</span><span class="v">${r.val}</span></div>`).join("");
+const checksList=getChecks(m.categoria);
+const accHtml=checksList.map(c=>{const ok=acc.includes(c);return `<span class="${ok?'ok':'falta'}">${ok?'✓':'✗'} ${c}</span>`}).join("");
+const ganancia=(m.precioVenta||0)-(m.precioCompra||0);
+document.getElementById("viewSheet").innerHTML=`
+<div class="view-header">
+  <h2 class="view-title">${m.nombre}</h2>
+  <div class="view-sub">${m.categoria} · ${m.fecha.split("-").reverse().join("/")}</div>
+  <span class="view-tag">${estadoLabel(m.estado)}</span>
+</div>
+<div class="view-precios">
+  <div class="view-precio-box venta"><div class="lbl">Venta</div><div class="val">${m.precioVenta?fmt(m.precioVenta):"—"}</div></div>
+  <div class="view-precio-box compra"><div class="lbl">Compra</div><div class="val">${m.precioCompra?fmt(m.precioCompra):"—"}</div></div>
+  <div class="view-precio-box"><div class="lbl">Ganancia</div><div class="val" style="color:${ganancia>=0?'var(--green)':'var(--red)'}">${fmt(ganancia)}</div></div>
+</div>
+${techHtml?`<div class="view-section"><h3>Información técnica</h3>${techHtml}</div>`:""}
+<div class="view-section"><h3>Incluye / accesorios</h3><div class="view-acc">${accHtml}</div></div>
+${m.nota?`<div class="view-section"><h3>Notas</h3><div class="view-notas">${m.nota}</div></div>`:""}`;
+document.getElementById("viewFooter").innerHTML=`
+<button class="btn-editar" onclick="editarDesdeView()">✏️ Editar</button>
+<button class="btn-txt" onclick="descargarTxt('${m.id}')">⬇️ .TXT</button>
+<button class="btn-borrar" onclick="borrarDesdeView('${m.id}')">🗑️ Borrar</button>`;
+document.getElementById("modalView").classList.add("show");
+document.getElementById("viewSheet").scrollTop=0;
+}
+function cerrarView(){document.getElementById("modalView").classList.remove("show");viendoId=null}
+function editarDesdeView(){const id=viendoId;cerrarView();abrirModal(id)}
+function borrarDesdeView(id){cerrarView();if(!confirm("¿Borrar este producto?"))return;items=items.filter(x=>x.id!==id);localStorage.setItem("ventas_items",JSON.stringify(items));render()}
+
+function descargarTxt(id){
+const m=items.find(x=>x.id===id);if(!m)return;
+const t=m.tech||{},acc=m.incluye||[],ganancia=(m.precioVenta||0)-(m.precioCompra||0);
+const fields=getTechFields(m.categoria);
+const keysMostrados=new Set(fields.map(f=>f.key));
+let txt="========================================\n           FICHA DE PRODUCTO\n========================================\n\n";
+txt+=`Nombre: ${m.nombre}\nCategoría: ${m.categoria}\nEstado: ${estadoLabel(m.estado)}\nFecha: ${m.fecha.split("-").reverse().join("/")}\n\n`;
+txt+="--- PRECIOS ---\n";
+txt+=`Precio de compra: ${m.precioCompra?fmt(m.precioCompra):"—"}\nPrecio de venta:  ${m.precioVenta?fmt(m.precioVenta):"—"}\nGanancia:         ${fmt(ganancia)}\n\n`;
+txt+="--- INFORMACIÓN TÉCNICA ---\n";
+fields.forEach(f=>{if(t[f.key])txt+=`${f.label}: ${t[f.key]}\n`});
+ALL_TECH_KEYS.forEach(k=>{if(!keysMostrados.has(k)&&t[k])txt+=`${LABEL_MAP[k]||k}: ${t[k]}\n`});
+txt+="\n--- ACCESORIOS ---\n";
+getChecks(m.categoria).forEach(c=>{txt+=`[${acc.includes(c)?"X":" "}] ${c}\n`});
+txt+="\n";
+if(m.nota)txt+=`--- NOTAS ---\n${m.nota}\n\n`;
+txt+=`========================================\nGenerado por Mis Ventas - ${new Date().toLocaleString("es-AR")}\n`;
+const blob=new Blob([txt],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url;a.download=(m.nombre.replace(/[^a-z0-9áéíóúñ\s]/gi,"").trim().replace(/\s+/g,"_")||"producto")+".txt";
+document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+function abrirModal(id=null){
+editandoId=id;const modal=document.getElementById("modal");
+techTemp={};checksTemp={};
+if(id){
+const m=items.find(x=>x.id===id);
+document.getElementById("tituloModal").textContent="Editar producto";
+document.getElementById("nombre").value=m.nombre;
+document.getElementById("categoria").value=m.categoria;
+setTipo(m.estado);
+document.getElementById("precioCompra").value=m.precioCompra?m.precioCompra.toString().replace(".",","):"";
+document.getElementById("precioVenta").value=m.precioVenta?m.precioVenta.toString().replace(".",","):"";
+document.getElementById("nota").value=m.nota||"";
+document.getElementById("fecha").value=m.fecha;
+techTemp={...(m.tech||{})};
+checksTemp={};(m.incluye||[]).forEach(c=>checksTemp[c]=true);
+renderTechFields(m.categoria,techTemp);
+renderChecks(m.categoria,m.incluye||[]);
+}else{
+document.getElementById("tituloModal").textContent="Nuevo producto";
+document.getElementById("nombre").value="";
+document.getElementById("categoria").value=CATS[0];
+setTipo("stock");
+document.getElementById("precioCompra").value="";
+document.getElementById("precioVenta").value="";
+document.getElementById("nota").value="";
+document.getElementById("fecha").value=new Date().toISOString().slice(0,10);
+renderTechFields(CATS[0],{});
+renderChecks(CATS[0],[]);
+}
+modal.classList.add("show");
+}
+function cerrarModal(){document.getElementById("modal").classList.remove("show");editandoId=null;techTemp={};checksTemp={}}
+
+function guardar(){
+const nombre=document.getElementById("nombre").value.trim();
+if(!nombre){alert("Poné un nombre");return}
+const precioCompra=parseMonto(document.getElementById("precioCompra").value),precioVenta=parseMonto(document.getElementById("precioVenta").value);
+const incluye=Array.from(document.querySelectorAll("#checks input:checked")).map(i=>i.value);
+const tech={...techTemp};
+document.querySelectorAll("#techGrid input,#techGrid textarea").forEach(inp=>{
+  const k=inp.dataset.key;
+  const v=inp.value.trim();
+  if(v) tech[k]=v; else delete tech[k];
+});
+const datos={nombre,categoria:document.getElementById("categoria").value,estado:tipoActual,precioCompra,precioVenta,incluye,tech,nota:document.getElementById("nota").value.trim(),fecha:document.getElementById("fecha").value};
+if(editandoId){const i=items.findIndex(x=>x.id===editandoId);items[i]={...items[i],...datos}}
+else{items.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,8),...datos})}
+localStorage.setItem("ventas_items",JSON.stringify(items));cerrarModal();render();
+}
+
+function renderFiltros(){
+document.getElementById("filtros").innerHTML=[{id:"todos",label:"Todos"},...ESTADOS].map(o=>`<button class="${filtroEstado===o.id?'active':''}" onclick="setFiltro('${o.id}')">${o.label}</button>`).join("");
+}
+function setFiltro(f){filtroEstado=f;renderFiltros();render()}
+
+function render(){
+const q=(document.getElementById("buscar").value||"").toLowerCase();
+const filtrados=items.filter(m=>{
+if(filtroEstado!=="todos"&&m.estado!==filtroEstado)return false;
+const t=m.tech||{},textoTech=Object.values(t).join(" ");
+if(q&&!(m.nombre+" "+m.categoria+" "+(m.nota||"")+" "+textoTech).toLowerCase().includes(q))return false;
+return true;
+}).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+const enStock=items.filter(m=>m.estado!=="vendido"&&m.estado!=="personal").length;
+const invertido=items.filter(m=>m.estado!=="personal").reduce((s,m)=>s+(m.precioCompra||0),0);
+const ganancia=items.filter(m=>m.estado==="vendido").reduce((s,m)=>s+(m.precioVenta||0)-(m.precioCompra||0),0);
+document.getElementById("totStock").textContent=enStock;
+document.getElementById("totGan").textContent=fmt(ganancia);
+document.getElementById("totInv").textContent=fmt(invertido);
+const lista=document.getElementById("lista");
+if(filtrados.length===0){lista.innerHTML='<div class="vacio">Sin productos.<br>Tocá el <b style="color:var(--red)">+</b> para agregar.</div>';return}
+lista.innerHTML=filtrados.map(m=>{
+const t=m.tech||{};
+const fields=getTechFields(m.categoria).slice(0,4);
+const resumen=fields.map(f=>t[f.key]?`${f.label}: ${t[f.key]}`:"").filter(Boolean).join(" · ");
+return `<div class="item ${m.estado}" onclick="verProducto('${m.id}')">
+<div class="info">
+<div class="nom">${m.nombre}</div>
+<div class="cat">${m.categoria} · ${estadoLabel(m.estado)}</div>
+${resumen?`<div class="nota" style="color:#00D4FF">${resumen}</div>`:""}
+${m.nota?`<div class="nota">${m.nota}</div>`:""}
+<div class="fecha">${m.fecha.split("-").reverse().join("/")}</div>
+</div>
+<div class="precios">
+${m.precioVenta?`<div class="precio venta">${fmt(m.precioVenta)}</div>`:""}
+${m.precioCompra?`<div class="precio compra">-${fmt(m.precioCompra)}</div>`:""}
+<span class="estado-tag">${estadoLabel(m.estado)}</span>
+</div>
+<button class="del" onclick="event.stopPropagation();if(confirm('¿Borrar este producto?')){items=items.filter(x=>x.id!=='${m.id}');localStorage.setItem('ventas_items',JSON.stringify(items));render()}">×</button>
+</div>`;
+}).join("");
+}
+
+function renderAnalisis(){
+const vendidos=items.filter(m=>m.estado==="vendido");
+const totalVentas=vendidos.reduce((s,m)=>s+(m.precioVenta||0),0);
+const totalInvertido=items.filter(m=>m.estado!=="personal").reduce((s,m)=>s+(m.precioCompra||0),0);
+const totalGanancia=vendidos.reduce((s,m)=>s+(m.precioVenta||0)-(m.precioCompra||0),0);
+document.getElementById("stats").innerHTML=`
+<div class="stat-fila"><span class="k">Productos totales</span><span class="v">${items.length}</span></div>
+<div class="stat-fila"><span class="k">Vendidos</span><span class="v">${vendidos.length}</span></div>
+<div class="stat-fila"><span class="k">Total ventas</span><span class="v" style="color:var(--green)">${fmt(totalVentas)}</span></div>
+<div class="stat-fila"><span class="k">Total invertido</span><span class="v" style="color:var(--red)">${fmt(totalInvertido)}</span></div>
+<div class="stat-fila"><span class="k">Ganancia</span><span class="v" style="color:var(--purple)">${fmt(totalGanancia)}</span></div>`;
+const ranking={};vendidos.forEach(m=>{ranking[m.categoria]=(ranking[m.categoria]||0)+(m.precioVenta||0)});
+const arr=Object.keys(ranking).map(c=>({categoria:c,monto:ranking[c]})).sort((a,b)=>b.monto-a.monto);
+const total=arr.reduce((s,r)=>s+r.monto,0)||1,cont=document.getElementById("rankingCategorias");
+if(arr.length===0){cont.innerHTML='<div class="vacio">Aún no hay ventas.</div>';return}
+cont.innerHTML=arr.map(r=>{const p=Math.round((r.monto/total)*100);return `<div class="cat-item"><div class="cat-info"><span class="cat-nombre">${r.categoria}</span><span class="cat-monto">${fmt(r.monto)} (${p}%)</span></div><div class="cat-progreso-bg"><div class="cat-progreso" style="width:${p}%"></div></div></div>`}).join("");
+}
+
+function exportarDatos(){
+if(items.length===0){alert("No hay datos para exportar.");return}
+const blob=new Blob([JSON.stringify(items,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url;a.download=`mis_ventas_backup_${new Date().toISOString().slice(0,10)}.json`;
+document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+function importarDatos(e){
+const file=e.target.files[0];if(!file)return;
+const reader=new FileReader();
+reader.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(Array.isArray(d)){if(confirm("Reemplazará todos tus datos. ¿Seguro?")){items=d;localStorage.setItem("ventas_items",JSON.stringify(items));render();alert("¡Importado!")}}else alert("Formato incorrecto.")}catch(err){alert("Error al leer el archivo.")}e.target.value=""};
+reader.readAsText(file);
+}
+
+document.getElementById("hoy").textContent=new Date().toLocaleDateString("es-AR");
+document.getElementById("categoria").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+initTabs();renderFiltros();render();
+</script>
+</body>
+</html>
