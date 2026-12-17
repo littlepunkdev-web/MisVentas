@@ -108,7 +108,9 @@ textarea{resize:vertical;min-height:60px}
 .creditos-box{background:var(--surface);border:1px solid #222;border-radius:16px;padding:20px;width:100%;margin-bottom:20px}
 .creditos-box p{margin:8px 0;font-size:14px;color:var(--muted)}
 .creditos-box strong{color:var(--text);font-size:16px;display:block;margin-bottom:4px}
-.fecha-creacion{font-size:13px;color:var(--muted);margin-bottom:30px;line-height:1.5}
+.contacto-box{background:rgba(176,38,255,.08);border:1px solid rgba(176,38,255,.35);border-radius:14px;padding:14px;width:100%;margin-bottom:20px;font-size:12px;color:var(--muted);line-height:1.5}
+.contacto-box a{color:var(--purple);font-weight:700;text-decoration:none}
+.fecha-creacion{font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.5}
 .btn-respaldo{width:100%;padding:15px;border-radius:12px;border:1px solid var(--surface2);background:var(--surface);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;margin-bottom:12px;display:flex;justify-content:center;align-items:center;gap:10px}
 .btn-respaldo.export{border-color:rgba(57,255,20,.3);color:var(--green)}
 .btn-respaldo.import{border-color:rgba(176,38,255,.3);color:var(--purple)}
@@ -153,8 +155,12 @@ textarea{resize:vertical;min-height:60px}
 <div id="vista-info" class="vista">
   <div class="info-container">
     <div class="logo-texto">MIS VENTAS</div>
-    <div class="version">v1.9</div>
+    <div class="version">v2.0</div>
     <div class="creditos-box"><p>Creado por</p><strong>LITTLEPUNK & DEEPSEEK</strong></div>
+    <div class="contacto-box">
+      ¿Querés usar el respaldo en tu Google Drive?<br>
+      Escribime a <a href="mailto:littlepunkdev@gmail.com?subject=Acceso%20a%20Mis%20Ventas">littlepunkdev@gmail.com</a> para agregarte a la lista de usuarios.
+    </div>
     <div class="fecha-creacion" id="fechaCreacion"></div>
     <div class="seccion-titulo" style="margin:0 0 12px 0;align-self:flex-start;text-align:left">Google Drive</div>
     <button class="btn-respaldo drive" id="btnDriveLogin" onclick="driveLogin()">☁️ Conectar con Google Drive</button>
@@ -318,97 +324,18 @@ if(arr.length===0){cont.innerHTML='<div class="vacio">Aún no hay ventas.</div>'
 cont.innerHTML=arr.map(r=>{const p=Math.round((r.monto/total)*100);return `<div class="cat-item"><div class="cat-info"><span class="cat-nombre">${r.categoria}</span><span class="cat-monto">${fmt(r.monto)} (${p}%)</span></div><div class="cat-progreso-bg"><div class="cat-progreso" style="width:${p}%"></div></div></div>`}).join("");
 }
 
-/* ===== LOCAL EXPORT / IMPORT ===== */
 function exportarDatos(){if(items.length===0){alert("No hay datos para exportar.");return}const blob=new Blob([JSON.stringify(items,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`mis_ventas_backup_${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url)}
 function importarDatos(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(Array.isArray(d)){if(confirm("Reemplazará todos tus datos. ¿Seguro?")){items=d;localStorage.setItem("ventas_items",JSON.stringify(items));render();alert("¡Importado!")}}else alert("Formato incorrecto.")}catch(err){alert("Error al leer el archivo.")}e.target.value=""};reader.readAsText(file)}
 
-/* ===== GOOGLE DRIVE ===== */
-let tokenDrive=null,tokenExp=0,tokenClient=null,driveReady=false;
-function initGapi(){gapi.load("client",()=>{gapi.client.init({}).then(()=>{driveReady=true}).catch(()=>{})})}
-window.addEventListener("load",()=>{
-  setTimeout(()=>{
-    try{
-      tokenClient=google.accounts.oauth2.initTokenClient({
-        client_id:GOOGLE_CLIENT_ID,
-        scope:DRIVE_SCOPE,
-        callback:(resp)=>{
-          if(resp.error){document.getElementById("driveState").textContent="Error al conectar";return}
-          tokenDrive=resp.access_token;tokenExp=Date.now()+((resp.expires_in||3600)*1000)-60000;
-          document.getElementById("driveState").textContent="Conectado a Google Drive ✅";
-          document.getElementById("btnDriveLogin").textContent="✅ Conectado";
-          document.getElementById("btnDriveLogin").classList.add("connected");
-          document.getElementById("btnDriveUp").style.display="flex";
-          document.getElementById("btnDriveList").style.display="flex";
-        }
-      });
-    }catch(e){}
-  },800);
-  if(typeof gapi!=="undefined")initGapi();
-});
-function driveLogin(){
-  if(!tokenClient){alert("Cargando Google... esperá un segundo y volvé a tocar.");return}
-  tokenClient.requestAccessToken({prompt:tokenExp>Date.now()?"":"consent"});
-}
-function driveFetch(url,opts={}){
-  if(!tokenDrive||Date.now()>tokenExp){throw new Error("Token vencido");}
-  opts.headers=opts.headers||{};opts.headers["Authorization"]="Bearer "+tokenDrive;
-  return fetch(url,opts);
-}
-async function getOrCreateFolder(){
-  const q=encodeURIComponent("name='Mis Ventas Backups' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-  const r=await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`);
-  const j=await r.json();
-  if(j.files&&j.files.length)return j.files[0].id;
-  const cr=await driveFetch("https://www.googleapis.com/drive/v3/files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"Mis Ventas Backups",mimeType:"application/vnd.google-apps.folder"})});
-  const cj=await cr.json();return cj.id;
-}
-async function driveSubir(){
-  if(!tokenDrive){alert("Primero conectá con Drive.");return}
-  try{
-    const folderId=await getOrCreateFolder();
-    const data=JSON.stringify(items,null,2);
-    const nombre=`mis_ventas_backup_${new Date().toISOString().slice(0,10)}_${Date.now()}.json`;
-    const boundary="-------misventas"+Date.now();
-    const metadata={name:nombre,parents:[folderId],mimeType:"application/json"};
-    const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${boundary}--`;
-    const r=await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+boundary},body});
-    if(!r.ok)throw new Error("Error subiendo");
-    alert("¡Copia subida a Drive!");
-  }catch(e){alert("Error al subir: "+e.message)}
-}
-async function driveListar(){
-  if(!tokenDrive){alert("Primero conectá con Drive.");return}
-  try{
-    const folderId=await getOrCreateFolder();
-    const q=encodeURIComponent(`'${folderId}' in parents and trashed=false`);
-    const r=await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime desc&fields=files(id,name,createdTime,size)`);
-    const j=await r.json();
-    const cont=document.getElementById("driveList");
-    if(!j.files||j.files.length===0){cont.innerHTML='<div class="drive-fila"><span class="df-nombre">No hay copias en Drive.</span></div>';cont.classList.add("show");return}
-    cont.innerHTML=j.files.map(f=>{
-      const fecha=new Date(f.createdTime).toLocaleString("es-AR",{dateStyle:'short',timeStyle:'short'});
-      const size=f.size?Math.round(f.size/1024)+" KB":"";
-      return `<div class="drive-fila"><div style="flex:1;min-width:0"><div class="df-nombre">${f.name}</div><div class="df-fecha">${fecha} · ${size}</div></div><button class="df-rest" onclick="driveRestaurar('${f.id}')">Restaurar</button><button class="df-del" onclick="driveBorrar('${f.id}')">🗑️</button></div>`;
-    }).join("");
-    cont.classList.add("show");
-  }catch(e){alert("Error al listar: "+e.message)}
-}
-async function driveRestaurar(id){
-  if(!confirm("¿Reemplazar tus datos actuales con esta copia de Drive?"))return;
-  try{
-    const r=await driveFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);
-    const d=await r.json();
-    if(Array.isArray(d)){items=d;localStorage.setItem("ventas_items",JSON.stringify(items));render();alert("¡Copia restaurada!");document.getElementById("driveList").classList.remove("show")}
-    else alert("Formato incorrecto.");
-  }catch(e){alert("Error al restaurar: "+e.message)}
-}
-async function driveBorrar(id){
-  if(!confirm("¿Borrar esta copia de Drive?"))return;
-  try{
-    await driveFetch(`https://www.googleapis.com/drive/v3/files/${id}`,{method:"DELETE"});
-    driveListar();
-  }catch(e){alert("Error al borrar: "+e.message)}
-}
+let tokenDrive=null,tokenExp=0,tokenClient=null;
+window.addEventListener("load",()=>{setTimeout(()=>{try{tokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,callback:(resp)=>{if(resp.error){document.getElementById("driveState").textContent="Error al conectar";return}tokenDrive=resp.access_token;tokenExp=Date.now()+((resp.expires_in||3600)*1000)-60000;document.getElementById("driveState").textContent="Conectado a Google Drive ✅";document.getElementById("btnDriveLogin").textContent="✅ Conectado";document.getElementById("btnDriveLogin").classList.add("connected");document.getElementById("btnDriveUp").style.display="flex";document.getElementById("btnDriveList").style.display="flex"}})}catch(e){}},800)});
+function driveLogin(){if(!tokenClient){alert("Cargando Google... esperá un segundo y volvé a tocar.");return}tokenClient.requestAccessToken({prompt:tokenExp>Date.now()?"":"consent"})}
+function driveFetch(url,opts={}){if(!tokenDrive||Date.now()>tokenExp){throw new Error("Token vencido")}opts.headers=opts.headers||{};opts.headers["Authorization"]="Bearer "+tokenDrive;return fetch(url,opts)}
+async function getOrCreateFolder(){const q=encodeURIComponent("name='Mis Ventas Backups' and mimeType='application/vnd.google-apps.folder' and trashed=false");const r=await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`);const j=await r.json();if(j.files&&j.files.length)return j.files[0].id;const cr=await driveFetch("https://www.googleapis.com/drive/v3/files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"Mis Ventas Backups",mimeType:"application/vnd.google-apps.folder"})});const cj=await cr.json();return cj.id}
+async function driveSubir(){if(!tokenDrive){alert("Primero conectá con Drive.");return}try{const folderId=await getOrCreateFolder(),data=JSON.stringify(items,null,2),nombre=`mis_ventas_backup_${new Date().toISOString().slice(0,10)}_${Date.now()}.json`,boundary="-------misventas"+Date.now(),metadata={name:nombre,parents:[folderId],mimeType:"application/json"},body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${boundary}--`;const r=await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+boundary},body});if(!r.ok)throw new Error("Error subiendo");alert("¡Copia subida a Drive!")}catch(e){alert("Error al subir: "+e.message)}}
+async function driveListar(){if(!tokenDrive){alert("Primero conectá con Drive.");return}try{const folderId=await getOrCreateFolder(),q=encodeURIComponent(`'${folderId}' in parents and trashed=false`),r=await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime desc&fields=files(id,name,createdTime,size)`),j=await r.json(),cont=document.getElementById("driveList");if(!j.files||j.files.length===0){cont.innerHTML='<div class="drive-fila"><span class="df-nombre">No hay copias en Drive.</span></div>';cont.classList.add("show");return}cont.innerHTML=j.files.map(f=>{const fecha=new Date(f.createdTime).toLocaleString("es-AR",{dateStyle:'short',timeStyle:'short'}),size=f.size?Math.round(f.size/1024)+" KB":"";return `<div class="drive-fila"><div style="flex:1;min-width:0"><div class="df-nombre">${f.name}</div><div class="df-fecha">${fecha} · ${size}</div></div><button class="df-rest" onclick="driveRestaurar('${f.id}')">Restaurar</button><button class="df-del" onclick="driveBorrar('${f.id}')">🗑️</button></div>`}).join("");cont.classList.add("show")}catch(e){alert("Error al listar: "+e.message)}}
+async function driveRestaurar(id){if(!confirm("¿Reemplazar tus datos actuales con esta copia de Drive?"))return;try{const r=await driveFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`),d=await r.json();if(Array.isArray(d)){items=d;localStorage.setItem("ventas_items",JSON.stringify(items));render();alert("¡Copia restaurada!");document.getElementById("driveList").classList.remove("show")}else alert("Formato incorrecto.")}catch(e){alert("Error al restaurar: "+e.message)}}
+async function driveBorrar(id){if(!confirm("¿Borrar esta copia de Drive?"))return;try{await driveFetch(`https://www.googleapis.com/drive/v3/files/${id}`,{method:"DELETE"});driveListar()}catch(e){alert("Error al borrar: "+e.message)}}
 
 document.getElementById("hoy").textContent=new Date().toLocaleDateString("es-AR");
 document.getElementById("categoria").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
